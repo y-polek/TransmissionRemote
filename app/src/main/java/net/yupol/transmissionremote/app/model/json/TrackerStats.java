@@ -7,6 +7,7 @@ import com.google.api.client.util.Key;
 
 public class TrackerStats implements Parcelable {
 
+    @Key public boolean limited;
     @Key public int id;
     @Key public String announce;
     @Key public int announceState;
@@ -37,6 +38,7 @@ public class TrackerStats implements Parcelable {
         @Override
         public TrackerStats createFromParcel(Parcel in) {
             TrackerStats stats = new TrackerStats();
+            stats.limited = in.readByte() != 0;
             stats.id = in.readInt();
             stats.announce = in.readString();
             stats.announceState = in.readInt();
@@ -78,6 +80,7 @@ public class TrackerStats implements Parcelable {
 
     @Override
     public void writeToParcel(Parcel parcel, int i) {
+        parcel.writeByte((byte) (limited ? 1 : 0));
         parcel.writeInt(id);
         parcel.writeString(announce);
         parcel.writeInt(announceState);

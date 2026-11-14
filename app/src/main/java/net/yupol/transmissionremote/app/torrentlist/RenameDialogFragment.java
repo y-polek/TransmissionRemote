@@ -38,7 +38,7 @@ public class RenameDialogFragment extends DialogFragment {
                    public void onClick(DialogInterface dialog, int which) {
                        OnNameSelectedListener listener = getListener();
                        if (listener != null) {
-                           int torrentId = getArguments().getInt(ARG_TORRENT_ID);
+                           String torrentId = getArguments().getString(ARG_TORRENT_ID);
                            String path = getArguments().getString(ARG_PATH);
                            String newName = nameText.getText().toString().trim();
                            listener.onNameSelected(torrentId, path, newName);
@@ -97,10 +97,10 @@ public class RenameDialogFragment extends DialogFragment {
         return null;
     }
 
-    public static RenameDialogFragment newInstance(int torrentId, String path, String currentName) {
+    public static RenameDialogFragment newInstance(String torrentId, String path, String currentName) {
         RenameDialogFragment fragment = new RenameDialogFragment();
         Bundle args = new Bundle();
-        args.putInt(ARG_TORRENT_ID, torrentId);
+        args.putString(ARG_TORRENT_ID, torrentId);
         args.putString(ARG_PATH, path);
         args.putString(ARG_CURRENT_NAME, currentName);
         fragment.setArguments(args);
@@ -108,6 +108,6 @@ public class RenameDialogFragment extends DialogFragment {
     }
 
     public interface OnNameSelectedListener {
-        void onNameSelected(int torrentId, String path, String name);
+        void onNameSelected(String torrentId, String path, String name);
     }
 }

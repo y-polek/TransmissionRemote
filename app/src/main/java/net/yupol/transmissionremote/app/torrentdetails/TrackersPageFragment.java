@@ -215,7 +215,7 @@ public class TrackersPageFragment extends BasePageFragment implements TrackersAd
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.trackers_remove_confirmation_title)
                 .setMessage(R.string.trackers_remove_confirmation_message)
-                .setPositiveButton(R.string.remove, (dialog, which) -> removeTracker(tracker.id))
+                .setPositiveButton(R.string.remove, (dialog, which) -> removeTracker(tracker))
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
@@ -242,9 +242,9 @@ public class TrackersPageFragment extends BasePageFragment implements TrackersAd
         }
     }
 
-    private void removeTracker(int trackerId) {
+    private void removeTracker(TrackerStats tracker) {
         binding.swipeRefresh.setRefreshing(true);
-        transportManager.doRequest(new TrackerRemoveRequest(getTorrent().getId(), trackerId), new RequestListener<Void>() {
+        transportManager.doRequest(new TrackerRemoveRequest(getTorrent().getStableId(), tracker.id, tracker.announce), new RequestListener<Void>() {
             @Override
             public void onRequestSuccess(Void aVoid) {
                 binding.swipeRefresh.setRefreshing(false);
@@ -253,6 +253,7 @@ public class TrackersPageFragment extends BasePageFragment implements TrackersAd
 
             @Override
             public void onRequestFailure(SpiceException spiceException) {
+                Toast.makeText(requireContext(), R.string.torrent_request_failed, Toast.LENGTH_LONG).show();
                 binding.swipeRefresh.setRefreshing(false);
                 refresh();
             }
@@ -261,7 +262,7 @@ public class TrackersPageFragment extends BasePageFragment implements TrackersAd
 
     private void addTracker(String url) {
         binding.swipeRefresh.setRefreshing(true);
-        transportManager.doRequest(new TrackerAddRequest(getTorrent().getId(), url), new RequestListener<>() {
+        transportManager.doRequest(new TrackerAddRequest(getTorrent().getStableId(), url), new RequestListener<>() {
             @Override
             public void onRequestSuccess(Void aVoid) {
                 binding.swipeRefresh.setRefreshing(false);
@@ -286,7 +287,7 @@ public class TrackersPageFragment extends BasePageFragment implements TrackersAd
 
     private void editTracker(@NonNull TrackerStats tracker, String url) {
         binding.swipeRefresh.setRefreshing(true);
-        transportManager.doRequest(new TrackerReplaceRequest(getTorrent().getId(), tracker.id, url), new RequestListener<>() {
+        transportManager.doRequest(new TrackerReplaceRequest(getTorrent().getStableId(), tracker.id, url, tracker.announce), new RequestListener<>() {
             @Override
             public void onRequestSuccess(Void aVoid) {
                 binding.swipeRefresh.setRefreshing(false);

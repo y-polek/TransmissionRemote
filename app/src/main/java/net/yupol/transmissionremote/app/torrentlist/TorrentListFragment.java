@@ -11,7 +11,6 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.util.Log;
-import android.util.SparseBooleanArray;
 import android.view.ActionMode;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -64,6 +63,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -86,10 +86,13 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
     private static final long ETA_INFINITE_THRESHOLD = TimeUnit.DAYS.toSeconds(7);
 
     private TransmissionRemote app;
-    private TransportManager transportManager;
+    private TransportManager getTransportManager() {
+        return ((BaseSpiceActivity) requireActivity()).getTransportManager();
+    }
 
     private Collection<Torrent> allTorrents = Collections.emptyList();
-    private final Set<Integer/*torrent ID*/> updateRequests = new HashSet<>();
+    private final Set<String> updateRequests = new HashSet<>();
+    private TransportManager updateRequestsManager;
 
     private final OnTorrentsUpdatedListener torrentsListener = torrents -> {
         allTorrents = torrents;
@@ -136,6 +139,9 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
             pauseMenuItem = menu.findItem(R.id.action_pause);
             startMenuItem = menu.findItem(R.id.action_start);
             startNowMenuItem = menu.findItem(R.id.action_start_now);
+            if (app.getActiveServer() != null && app.getActiveServer().getBackend() == net.yupol.transmissionremote.app.server.Server.Backend.DELUGE) {
+                startNowMenuItem.setVisible(false);
+            }
             renameMenuItem = menu.findItem(R.id.action_rename);
             setLocationMenuItem = menu.findItem(R.id.action_set_location);
             verifyMenuItem = menu.findItem(R.id.action_verify);
@@ -147,7 +153,7 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
         public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
             switch (item.getItemId()) {
                 case R.id.action_remove_torrents:
-                    int[] torrentsToRemove = adapter.getSelectedItemsIds();
+                    String[] torrentsToRemove = adapter.getSelectedItemsIds();
                     RemoveTorrentsDialogFragment.newInstance(torrentsToRemove)
                             .show(getChildFragmentManager(), RemoveTorrentsDialogFragment.TAG_REMOVE_TORRENTS_DIALOG);
                     mode.finish();
@@ -183,11 +189,11 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
                     showChooseLocationDialog();
                     return true;
                 case R.id.action_verify:
-                    transportManager.doRequest(new VerifyTorrentRequest(adapter.getSelectedItemsIds()), null);
+                    getTransportManager().doRequest(new VerifyTorrentRequest(adapter.getSelectedItemsIds()), null);
                     mode.finish();
                     return true;
                 case R.id.action_reannounce:
-                    transportManager.doRequest(new ReannounceTorrentRequest(adapter.getSelectedItemsIds()), null);
+                    getTransportManager().doRequest(new ReannounceTorrentRequest(adapter.getSelectedItemsIds()), null);
                     mode.finish();
                     return true;
             }
@@ -219,7 +225,6 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
 
         if (!(activity instanceof BaseSpiceActivity))
             throw new IllegalStateException("Fragment must be used with BaseSpiceActivity");
-        transportManager = ((BaseSpiceActivity) activity).getTransportManager();
 
         if (activity instanceof OnTorrentSelectedListener) {
             torrentSelectedListener = (OnTorrentSelectedListener) activity;
@@ -307,30 +312,36 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
 
     @Override
     public void onLocationSelected(String path, boolean moveData) {
-        int[] torrentIds = adapter.getSelectedItemsIds();
+        String[] torrentIds = adapter.getSelectedItemsIds();
         if (actionMode != null) {
             actionMode.finish();
         }
-        transportManager.doRequest(new SetLocationRequest(path, moveData, torrentIds), new RequestListener<Void>() {
+        getTransportManager().doRequest(new SetLocationRequest(path, moveData, torrentIds), new RequestListener<Void>() {
             @Override
-            public void onRequestSuccess(Void aVoid) {}
+            public void onRequestSuccess(Void aVoid) {
+                if (isAdded() && app.getActiveServer().getBackend() == net.yupol.transmissionremote.app.server.Server.Backend.DELUGE) {
+                    android.widget.Toast.makeText(requireContext(), R.string.deluge_move_requested, android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
 
             @Override
             public void onRequestFailure(SpiceException spiceException) {
                 Log.e(TAG, "Failed to set location", spiceException);
+                if (isAdded()) android.widget.Toast.makeText(requireContext(), R.string.torrent_request_failed, android.widget.Toast.LENGTH_LONG).show();
             }
         });
     }
 
     @Override
-    public void onNameSelected(int torrentId, String path, String name) {
-        transportManager.doRequest(new RenameRequest(torrentId, path, name), new RequestListener<Void>() {
+    public void onNameSelected(String torrentId, String path, String name) {
+        getTransportManager().doRequest(new RenameRequest(torrentId, path, name), new RequestListener<Void>() {
             @Override
             public void onRequestSuccess(Void aVoid) {}
 
             @Override
             public void onRequestFailure(SpiceException spiceException) {
                 Log.e(TAG, "Failed to rename torrent", spiceException);
+                if (isAdded()) android.widget.Toast.makeText(requireContext(), R.string.torrent_request_failed, android.widget.Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -347,6 +358,7 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
     }
 
     private void updateTorrentList() {
+        resetUpdateRequestsIfServerChanged();
         Filter filter = inSearchMode ? NAME_FILTER.withQuery(searchQuery) : app.getActiveFilter();
         Comparator<Torrent> comparator = app.getSortComparator();
         List<Torrent> torrentsToShow = allTorrents.stream()
@@ -368,7 +380,7 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
             for (Range change : changes) {
                 for (int position = change.start; position < change.start + change.count; position++) {
                     Torrent torrent = torrentsToShow.get(position);
-                    if (!updateRequests.contains(torrent.getId())) {
+                    if (!updateRequests.contains(torrent.getStableId())) {
                         adapter.notifyItemChanged(position);
                     }
                 }
@@ -401,7 +413,7 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
 
         private final Context context;
         private List<Torrent> torrents = Collections.emptyList();
-        private final SparseBooleanArray selectedItemsIds = new SparseBooleanArray();
+        private final Set<String> selectedItemsIds = new LinkedHashSet<>();
         private final int accentColor;
 
         public TorrentsAdapter(Context context) {
@@ -476,7 +488,7 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
                     Request<Void> request = wasPaused
                             ? new StartTorrentRequest(Collections.singletonList(torrent))
                             : new StopTorrentRequest(Collections.singletonList(torrent));
-                    sendRequestAndUpdateTorrents(request, torrent.getId());
+                    sendRequestAndUpdateTorrents(request, torrent.getStableId());
                 }
             });
 
@@ -580,38 +592,33 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
 
         public int[] getSelectedItemsPositions() {
             int[] positions = new int[selectedItemsIds.size()];
-            for (int i = 0; i<selectedItemsIds.size(); i++) {
-                positions[i] = getPositionByTorrentId(selectedItemsIds.keyAt(i));
-            }
+            int i = 0;
+            for (String id : selectedItemsIds) positions[i++] = getPositionByTorrentId(id);
             return positions;
         }
 
         public void setSelectedItemsPositions(int[] positions) {
             for (int position : positions) {
-                int id = getItemAtPosition(position).getId();
-                selectedItemsIds.put(id, true);
+                if (position >= 0 && position < getItemCount())
+                    selectedItemsIds.add(getItemAtPosition(position).getStableId());
             }
             notifyDataSetChanged();
         }
 
-        public int[] getSelectedItemsIds() {
-            int[] ids = new int[selectedItemsIds.size()];
-            for (int i=0; i<selectedItemsIds.size(); i++) {
-                ids[i] = selectedItemsIds.keyAt(i);
-            }
-            return ids;
+        public String[] getSelectedItemsIds() {
+            return selectedItemsIds.toArray(new String[0]);
         }
 
         public boolean isSelected(int position) {
-            return selectedItemsIds.get(getItemAtPosition(position).getId(), false);
+            return selectedItemsIds.contains(getItemAtPosition(position).getStableId());
         }
 
         public void toggleSelection(int position) {
-            int id = getItemAtPosition(position).getId();
-            if (selectedItemsIds.get(id, false)) {
-                selectedItemsIds.delete(id);
+            String id = getItemAtPosition(position).getStableId();
+            if (selectedItemsIds.contains(id)) {
+                selectedItemsIds.remove(id);
             } else {
-                selectedItemsIds.put(id, true);
+                selectedItemsIds.add(id);
             }
             notifyItemChanged(position);
             updateCABTitle();
@@ -620,7 +627,7 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
 
         public void selectAll() {
             for (int i=0; i<getItemCount(); i++) {
-                selectedItemsIds.put(getItemAtPosition(i).getId(), true);
+                selectedItemsIds.add(getItemAtPosition(i).getStableId());
                 notifyItemChanged(i);
             }
             updateCABTitle();
@@ -638,20 +645,7 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
         }
 
         public void updateSelection() {
-            int[] idsToRemove = new int[selectedItemsIds.size()];
-            int removeCount = 0;
-
-            for (int i=0; i<selectedItemsIds.size(); i++) {
-                int id = selectedItemsIds.keyAt(i);
-                if (getPositionByTorrentId(id) < 0) {
-                    idsToRemove[removeCount++] = id;
-                }
-            }
-
-            for (int i=0; i<removeCount; i++) {
-                int id = idsToRemove[i];
-                selectedItemsIds.delete(id);
-            }
+            selectedItemsIds.removeIf(id -> getPositionByTorrentId(id) < 0);
 
             updateCABTitle();
             updateOptionsMenu();
@@ -679,28 +673,30 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
         }
 
         private void updateTorrent(Torrent torrent) {
-            int position = getPositionByTorrentId(torrent.getId());
+            int position = getPositionByTorrentId(torrent.getStableId());
             if (position >= 0) {
                 torrents.set(position, torrent);
                 notifyItemChanged(position);
             }
         }
 
-        private int getPositionByTorrentId(int torrentId) {
+        private int getPositionByTorrentId(String torrentId) {
             for (int i=0; i<torrents.size(); i++) {
-                if (torrents.get(i).getId() == torrentId)
+                if (torrents.get(i).getStableId().equals(torrentId))
                     return i;
             }
             return -1;
         }
     }
 
-    private void sendTorrentGetRequest(final int... torrentIds) {
-        for (int id : torrentIds) {
+    private void sendTorrentGetRequest(final String... torrentIds) {
+        resetUpdateRequestsIfServerChanged();
+        for (String id : torrentIds) {
             updateRequests.add(id);
         }
 
-        transportManager.doRequest(new TorrentGetRequest(torrentIds), new RequestListener<Torrents>() {
+        final TransportManager requestManager = getTransportManager();
+        requestManager.doRequest(new TorrentGetRequest(torrentIds), new RequestListener<Torrents>() {
             @Override
             public void onRequestFailure(SpiceException spiceException) {
                 removeIds();
@@ -710,43 +706,55 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
             @Override
             public void onRequestSuccess(Torrents torrents) {
                 removeIds();
+                if (!isAdded() || requestManager != getTransportManager()) return;
                 for (Torrent torrent : torrents) {
                     adapter.updateTorrent(torrent);
                 }
             }
 
             private void removeIds() {
-                for (int id : torrentIds) {
+                if (requestManager != updateRequestsManager) return;
+                for (String id : torrentIds) {
                     updateRequests.remove(id);
                 }
             }
         }, UPDATE_REQUEST_DELAY);
     }
 
-    private void sendStopTorrentsRequest(final int... ids) {
+    private void resetUpdateRequestsIfServerChanged() {
+        TransportManager current = getTransportManager();
+        if (current != updateRequestsManager) {
+            updateRequests.clear();
+            updateRequestsManager = current;
+        }
+    }
+
+    private void sendStopTorrentsRequest(final String... ids) {
         sendRequestAndUpdateTorrents(new StopTorrentRequest(ids), ids);
     }
 
-    private void sendStartTorrentsRequest(final int[] ids, boolean noQueue) {
+    private void sendStartTorrentsRequest(final String[] ids, boolean noQueue) {
         sendRequestAndUpdateTorrents(new StartTorrentRequest(ids, noQueue), ids);
     }
 
-    private <T> void sendRequestAndUpdateTorrents(Request<T> request, final int... torrentIds) {
-        transportManager.doRequest(request, new RequestListener<T>() {
+    private <T> void sendRequestAndUpdateTorrents(Request<T> request, final String... torrentIds) {
+        final TransportManager requestManager = getTransportManager();
+        requestManager.doRequest(request, new RequestListener<T>() {
             @Override
             public void onRequestFailure(SpiceException spiceException) {
-                sendTorrentGetRequest(torrentIds);
+                if (isAdded()) android.widget.Toast.makeText(requireContext(), R.string.torrent_request_failed, android.widget.Toast.LENGTH_LONG).show();
+                if (isAdded() && requestManager == getTransportManager()) sendTorrentGetRequest(torrentIds);
             }
 
             @Override
             public void onRequestSuccess(Object result) {
-                sendTorrentGetRequest(torrentIds);
+                if (isAdded() && requestManager == getTransportManager()) sendTorrentGetRequest(torrentIds);
             }
         });
     }
 
     private void renameTorrent(Torrent torrent) {
-        RenameDialogFragment dialogFragment = RenameDialogFragment.newInstance(torrent.getId(), torrent.getName(), torrent.getName());
+        RenameDialogFragment dialogFragment = RenameDialogFragment.newInstance(torrent.getStableId(), torrent.getName(), torrent.getName());
         dialogFragment.show(getChildFragmentManager(), RENAME_TORRENT_FRAGMENT_TAG);
     }
 
@@ -801,7 +809,7 @@ public class TorrentListFragment extends Fragment implements ChooseLocationDialo
         public boolean equals(Torrent t1, Torrent t2) {
             if (t1 == null) return t2 == null;
 
-            if (t1.getId() != t2.getId()) return false;
+            if (!t1.getStableId().equals(t2.getStableId())) return false;
             if (t1.getTotalSize() != t2.getTotalSize()) return false;
             if (Double.compare(t1.getPercentDone(), t2.getPercentDone()) != 0) return false;
             if (Double.compare(t1.getRecheckProgress(), t2.getRecheckProgress()) != 0) return false;

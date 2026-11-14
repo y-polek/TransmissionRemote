@@ -1,4 +1,5 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/window_background">
@@ -21,6 +22,23 @@
             android:letterSpacing="0.02"/>
 
         <include layout="@layout/separator" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/server_backend" />
+
+        <Spinner
+            android:id="@+id/backend_spinner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/deluge_connection_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/deluge_connection_hint"
+            android:visibility="gone" />
 
         <EditText android:id="@+id/server_name_edit_text"
             android:layout_width="match_parent"
@@ -113,6 +131,23 @@
                 android:text="@string/default_url"/>
         </LinearLayout>
 
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/deluge_password_layout"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/deluge_web_password"
+            android:visibility="gone"
+            app:endIconMode="password_toggle">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/deluge_password_edit_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPassword"
+                android:singleLine="true"
+                android:textSize="@dimen/tr_abc_text_size_body_1_material" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <CheckBox android:id="@+id/aunthentication_checkbox"
             android:layout_width="match_parent"
             android:layout_height="@dimen/default_edit_text_height"
@@ -130,16 +165,21 @@
             android:inputType="text"
             android:textSize="@dimen/tr_abc_text_size_body_1_material"/>
 
-        <EditText android:id="@+id/password_edit_text"
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/password_layout"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/default_edit_text_height"
-            android:paddingTop="@dimen/default_edit_text_padding"
-            android:paddingBottom="@dimen/default_edit_text_padding"
+            android:layout_height="wrap_content"
             android:hint="@string/password"
-            android:maxLines="1"
-            android:singleLine="true"
-            android:inputType="textPassword"
-            android:textSize="@dimen/tr_abc_text_size_body_1_material"/>
+            app:endIconMode="password_toggle">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/password_edit_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPassword"
+                android:singleLine="true"
+                android:textSize="@dimen/tr_abc_text_size_body_1_material" />
+        </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
 </ScrollView>

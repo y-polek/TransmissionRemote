@@ -9,10 +9,14 @@ import org.json.JSONObject;
 public class TrackerAddRequest extends Request<Void> {
 
     private static final String TAG = TrackerAddRequest.class.getSimpleName();
-    private int torrentId;
+    private String torrentId;
     private String url;
 
     public TrackerAddRequest(int torrentId, String url) {
+        this(Integer.toString(torrentId), url);
+    }
+
+    public TrackerAddRequest(String torrentId, String url) {
         super(Void.class);
         this.torrentId = torrentId;
         this.url = url;
@@ -27,7 +31,7 @@ public class TrackerAddRequest extends Request<Void> {
     protected JSONObject getArguments() {
         JSONObject args = new JSONObject();
         try {
-            args.put("ids", new JSONArray().put(torrentId));
+            args.put("ids", TorrentIds.encode(new String[] { torrentId }, getServer()));
             args.put("trackerAdd", new JSONArray().put(url));
         } catch (JSONException e) {
             Log.e(TAG, "Error while creating json object", e);

@@ -27,7 +27,9 @@ class TorrentListRobot {
 
     companion object {
         fun torrentList(func: TorrentListRobot.() -> Unit): TorrentListRobot {
-            assertViewWithIdDisplayed(R.id.torrent_list_recycler_view)
+            waitForCondition("Torrent list is displayed") {
+                assertViewWithIdDisplayed(R.id.torrent_list_recycler_view)
+            }
             return TorrentListRobot().apply(func)
         }
     }

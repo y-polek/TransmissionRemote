@@ -46,6 +46,7 @@
             android:layout_height="wrap_content"
             android:paddingLeft="@dimen/default_layout_margin"
             android:paddingRight="@dimen/default_layout_margin"
+            android:visibility="@{trackerStats.limited ? View.GONE : View.VISIBLE}"
             app:trackerLastAnnounceStatus="@{trackerStats}"
             tools:text="Last Announce: Today at 18:16 (got 30 peers)"/>
         <TextView
@@ -53,6 +54,7 @@
             android:layout_height="wrap_content"
             android:paddingLeft="@dimen/default_layout_margin"
             android:paddingRight="@dimen/default_layout_margin"
+            android:visibility="@{trackerStats.limited ? View.GONE : View.VISIBLE}"
             app:trackerAnnounceState="@{trackerStats}"
             tools:text="Next announce in 21m 13s"/>
         <TextView
@@ -60,6 +62,7 @@
             android:layout_height="wrap_content"
             android:paddingLeft="@dimen/default_layout_margin"
             android:paddingRight="@dimen/default_layout_margin"
+            android:visibility="@{trackerStats.limited ? View.GONE : View.VISIBLE}"
             app:trackerScrapeStatus="@{trackerStats}"
             tools:text="Last Scrape: Today at 19:06"/>
         <LinearLayout
@@ -73,6 +76,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:paddingBottom="@dimen/default_padding"
+                android:visibility="@{trackerStats.limited ? View.INVISIBLE : View.VISIBLE}"
                 android:orientation="vertical">
                 <TextView
                     android:layout_width="wrap_content"

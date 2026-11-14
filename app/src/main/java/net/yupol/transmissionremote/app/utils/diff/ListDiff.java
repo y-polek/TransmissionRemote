@@ -59,16 +59,16 @@ public class ListDiff<T extends ID> {
             T oldListItem = oldList.get(i);
             T newListItem = newList.get(i);
 
-            if (equalsImpl.equals(oldListItem, newListItem)) {
+            if (!oldListItem.getStableId().equals(newListItem.getStableId())) {
+                return true;
+            } else if (equalsImpl.equals(oldListItem, newListItem)) {
                 if (rangeSize > 0) {
                     ranges.add(new Range(rangeStart, rangeSize));
                     rangeSize = 0;
                 }
-            } else if (oldListItem.getId() == newListItem.getId()) {
+            } else {
                 if (rangeSize == 0) rangeStart = i;
                 rangeSize++;
-            } else {
-                return true;
             }
         }
         if (rangeSize > 0) {

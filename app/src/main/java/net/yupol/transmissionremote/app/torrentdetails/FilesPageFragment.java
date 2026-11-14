@@ -206,7 +206,7 @@ public class FilesPageFragment extends BasePageFragment implements DirectoryFrag
 
     private void showDirectory(Dir dir, @Nullable AnimationDirection animation) {
         currentDir = dir;
-        DirectoryFragment fragment = DirectoryFragment.newInstance(getTorrent().getId());
+        DirectoryFragment fragment = DirectoryFragment.newInstance(getTorrent().getStableId());
         FragmentTransaction ft = getChildFragmentManager().beginTransaction();
         if (animation != null) {
             ft.setCustomAnimations(animation.enter, animation.exit);

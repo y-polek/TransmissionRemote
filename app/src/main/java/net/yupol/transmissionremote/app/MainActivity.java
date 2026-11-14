@@ -651,6 +651,10 @@ public class MainActivity extends BaseSpiceActivity implements TorrentUpdater.To
         getMenuInflater().inflate(R.menu.torrent_list_menu, menu);
 
         turtleModeItem = menu.findItem(R.id.action_turtle_mode);
+        Server active = application.getActiveServer();
+        if (turtleModeItem != null) {
+            turtleModeItem.setVisible(active == null || active.getBackend() != Server.Backend.DELUGE);
+        }
         updateTurtleModeActionIcon();
 
         final MenuItem downloadItem = menu.findItem(R.id.action_download_speed);
@@ -977,7 +981,7 @@ public class MainActivity extends BaseSpiceActivity implements TorrentUpdater.To
     }
 
     @Override
-    public void onRemoveTorrentsSelected(int[] torrentsToRemove, boolean removeData) {
+    public void onRemoveTorrentsSelected(String[] torrentsToRemove, boolean removeData) {
         getTransportManager().doRequest(new TorrentRemoveRequest(torrentsToRemove, removeData), null);
         torrentUpdater.scheduleUpdate(UPDATE_REQUEST_DELAY);
     }
@@ -996,6 +1000,10 @@ public class MainActivity extends BaseSpiceActivity implements TorrentUpdater.To
             hasTorrentList = false;
         }
         application.setActiveServer(server);
+        boolean transmission = server.getBackend() != Server.Backend.DELUGE;
+        if (turtleModeItem != null) turtleModeItem.setVisible(transmission);
+        if (turtleModeButton != null) turtleModeButton.setVisibility(transmission ? View.VISIBLE : View.GONE);
+        headerView.setServerSettingsAvailable(transmission);
         toolbarSpinner.setSelection(toolbarSpinnerAdapter.getServerPosition(server));
 
         // Stop old server connections
@@ -1026,7 +1034,8 @@ public class MainActivity extends BaseSpiceActivity implements TorrentUpdater.To
         prefsUpdateTimer.scheduleAtFixedRate(new TimerTask() {
             @Override
             public void run() {
-                getTransportManager().doRequest(new SessionGetRequest(), new RequestListener<>() {
+                final TransportManager requestManager = getTransportManager();
+                requestManager.doRequest(new SessionGetRequest(), new RequestListener<>() {
                     @Override
                     public void onRequestFailure(SpiceException spiceException) {
                         Log.e(TAG, "Failed to obtain server settings");
@@ -1034,7 +1043,10 @@ public class MainActivity extends BaseSpiceActivity implements TorrentUpdater.To
 
                     @Override
                     public void onRequestSuccess(ServerSettings serverSettings) {
-                        application.setSpeedLimitEnabled(serverSettings.isAltSpeedLimitEnabled());
+                        if (requestManager != getTransportManager()) return;
+                        if (application.getActiveServer().getBackend() != Server.Backend.DELUGE) {
+                            application.setSpeedLimitEnabled(serverSettings.isAltSpeedLimitEnabled());
+                        }
                         application.defaultDownloadDir = serverSettings.getDownloadDir();
                         if (drawer != null && !drawer.switchedDrawerContent()) {
                             drawer.updateStickyFooterItem(freeSpaceFooterDrawerItem.withFreeSpace(serverSettings.getDownloadDirFreeSpace()));

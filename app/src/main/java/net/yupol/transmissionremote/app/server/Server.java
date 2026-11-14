@@ -20,17 +20,25 @@ public class Server implements Parcelable {
 
     public static final String TAG = Server.class.getSimpleName();
     public static final String DEFAULT_RPC_URL = "transmission/rpc";
+    public static final String DEFAULT_DELUGE_RPC_URL = "json";
+
+    public enum Backend {
+        TRANSMISSION,
+        DELUGE
+    }
 
     static int MAX_SAVED_DOWNLOAD_LOCATIONS = 5;
 
     private UUID id;
     private String idStr;
+    private Backend backend = Backend.TRANSMISSION;
     private String name;
     @Nonnull private String host;
     private int port;
     private boolean useAuthentication;
     @Nullable private String userName;
     @Nullable private String password;
+    @Nullable private String delugeWebPassword;
     @Nonnull private String rpcUrl = DEFAULT_RPC_URL;
     private String lastSessionId;
     private String redirectLocation;
@@ -61,6 +69,15 @@ public class Server implements Parcelable {
 
     public String getName() {
         return name;
+    }
+
+    @NonNull
+    public Backend getBackend() {
+        return backend == null ? Backend.TRANSMISSION : backend;
+    }
+
+    public void setBackend(@NonNull Backend backend) {
+        this.backend = Objects.requireNonNull(backend);
     }
 
     public void setName(@Nonnull String name) {
@@ -108,6 +125,15 @@ public class Server implements Parcelable {
 
     public void setPassword(@Nullable String password) {
         this.password = password;
+    }
+
+    @Nullable
+    public String getDelugeWebPassword() {
+        return delugeWebPassword;
+    }
+
+    public void setDelugeWebPassword(@Nullable String password) {
+        delugeWebPassword = password;
     }
 
     @NonNull
@@ -208,6 +234,7 @@ public class Server implements Parcelable {
         if (useAuthentication != server.useAuthentication) return false;
         if (useHttps != server.useHttps) return false;
         if (trustSelfSignedSslCert != server.trustSelfSignedSslCert) return false;
+        if (getBackend() != server.getBackend()) return false;
         if (!id.equals(server.id)) return false;
         if (!name.equals(server.name)) return false;
         if (!host.equals(server.host)) return false;
@@ -228,6 +255,7 @@ public class Server implements Parcelable {
         result = 31 * result + rpcUrl.hashCode();
         result = 31 * result + (useHttps ? 1 : 0);
         result = 31 * result + (trustSelfSignedSslCert ? 1 : 0);
+        result = 31 * result + getBackend().hashCode();
         return result;
     }
 
@@ -268,6 +296,8 @@ public class Server implements Parcelable {
         dest.writeByte((byte) (trustSelfSignedSslCert ? 1 : 0));
         dest.writeStringList(savedDownloadLocations);
         dest.writeLong(lastUpdateDate);
+        dest.writeString(getBackend().name());
+        dest.writeString(delugeWebPassword);
     }
 
     public static final Creator<Server> CREATOR = new Creator<Server>() {
@@ -295,6 +325,9 @@ public class Server implements Parcelable {
             server.trustSelfSignedSslCert = parcel.readByte() != 0;
             parcel.readStringList(server.savedDownloadLocations);
             server.lastUpdateDate = parcel.readLong();
+            String backend = parcel.readString();
+            server.setBackend(backend == null ? Backend.TRANSMISSION : Backend.valueOf(backend));
+            server.delugeWebPassword = parcel.readString();
             return server;
         }
 

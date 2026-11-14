@@ -35,6 +35,7 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
 
     public static final String ARGUMENT_SERVER = "argument_server";
     private static final int DEFAULT_PORT = 9091;
+    private static final int DEFAULT_DELUGE_PORT = 8112;
     private static final int DEFAULT_HTTPS_PORT = 443;
     private static final String KEY_IS_AUTH_ENABLED = "key_is_auth_enabled";
     private static final String CHARS_TO_STRIP_RPC = "/";
@@ -46,6 +47,11 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
 
     private EditText serverNameEdit;
     private Spinner protocolSpinner;
+    private Spinner backendSpinner;
+    private View delugeHint;
+    private View delugePasswordLayout;
+    private View passwordLayout;
+    private EditText delugePasswordEdit;
     private EditText hostNameEdit;
     private EditText portNumberEdit;
     private CheckBox selfSignedSslCheckbox;
@@ -65,6 +71,11 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
         View view = inflater.inflate(R.layout.server_details_fragment, container, false);
 
         serverNameEdit = view.findViewById(R.id.server_name_edit_text);
+        backendSpinner = view.findViewById(R.id.backend_spinner);
+        delugeHint = view.findViewById(R.id.deluge_connection_hint);
+        delugePasswordLayout = view.findViewById(R.id.deluge_password_layout);
+        passwordLayout = view.findViewById(R.id.password_layout);
+        delugePasswordEdit = view.findViewById(R.id.deluge_password_edit_text);
         protocolSpinner = view.findViewById(R.id.protocol_spinner);
         hostNameEdit = view.findViewById(R.id.host_edit_text);
         portNumberEdit = view.findViewById(R.id.port_edit_text);
@@ -77,7 +88,7 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
         defaultRpcUrlBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                rpcUrlEdit.setText(Server.DEFAULT_RPC_URL);
+                rpcUrlEdit.setText(defaultRpcUrl(getUiBackend()));
             }
         });
 
@@ -85,6 +96,11 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
                 requireContext(), android.R.layout.simple_spinner_item, PROTOCOLS);
         protocolAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         protocolSpinner.setAdapter(protocolAdapter);
+        ArrayAdapter<String> backendAdapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_spinner_item,
+                new String[]{getString(R.string.server_backend_transmission), getString(R.string.server_backend_deluge)});
+        backendAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        backendSpinner.setAdapter(backendAdapter);
 
         portNumberEdit.setFilters(new InputFilter[]{PortNumberFilter.instance()});
 
@@ -99,9 +115,25 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
         });
 
         final Server server = getServerArgument();
+        backendSpinner.setSelection(server != null && server.getBackend() == Server.Backend.DELUGE ? 1 : 0);
+        backendSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            private Server.Backend previous = server == null ? Server.Backend.TRANSMISSION : server.getBackend();
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View selected, int position, long id) {
+                Server.Backend backend = getUiBackend();
+                if (backend != previous) {
+                    if (getUiRpcUrl().equals(defaultRpcUrl(previous))) rpcUrlEdit.setText(defaultRpcUrl(backend));
+                    if (getUiPort() == defaultPort(previous)) portNumberEdit.setText(String.valueOf(defaultPort(backend)));
+                    previous = backend;
+                }
+                updateBackendUI();
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
         rpcUrlEdit.setText(server != null ? server.getRpcUrl() : Server.DEFAULT_RPC_URL);
 
         serverNameEdit.addTextChangedListener(new ClearErrorTextWatcher(serverNameEdit));
+        delugePasswordEdit.addTextChangedListener(new ClearErrorTextWatcher(delugePasswordEdit));
         hostNameEdit.addTextChangedListener(new ClearErrorTextWatcher(hostNameEdit));
         portNumberEdit.addTextChangedListener(new ClearErrorTextWatcher(portNumberEdit));
 
@@ -113,11 +145,11 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
                 if (server == null) { // only if creating new server
                     int port = getUiPort();
                     if (isHttps) {
-                        if (port == DEFAULT_PORT)
+                        if (port == defaultPort(getUiBackend()))
                             portNumberEdit.setText(String.valueOf(DEFAULT_HTTPS_PORT));
                     } else {
                         if (port == DEFAULT_HTTPS_PORT)
-                            portNumberEdit.setText(String.valueOf(DEFAULT_PORT));
+                            portNumberEdit.setText(String.valueOf(defaultPort(getUiBackend())));
                     }
                 }
             }
@@ -171,6 +203,8 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
             server = new Server(getUiName(), getUiHost(), getUiPort());
         }
         server.setRpcUrl(getUiRpcUrl());
+        server.setBackend(getUiBackend());
+        server.setDelugeWebPassword(delugePasswordEdit.getText().toString());
         server.setUseHttps(getUiUseHttps());
         server.setTrustSelfSignedSslCert(getUiTrustSelfSignedCert());
 
@@ -184,15 +218,17 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
         return server;
     }
 
-    public void saveServer() {
+    public boolean saveServer() {
         Server server = getServerArgument();
         if (server == null) {
             throw new IllegalStateException("No server argument, can't save server");
         }
 
-        if (!checkValidity()) return;
+        if (!checkValidity()) return false;
 
         server.setName(getUiName());
+        server.setBackend(getUiBackend());
+        server.setDelugeWebPassword(delugePasswordEdit.getText().toString());
         server.setHost(getUiHost());
         server.setPort(getUiPort());
         server.setAuthenticationEnabled(isAuthEnabled);
@@ -204,6 +240,7 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
 
         // clear redirect location after each sever settings change
         server.setRedirectLocation(null);
+        return true;
     }
 
     public boolean hasChanges() {
@@ -212,6 +249,10 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
             return true;
         }
         if (!getUiName().equals(server.getName()))
+            return true;
+        if (getUiBackend() != server.getBackend())
+            return true;
+        if (!delugePasswordEdit.getText().toString().equals(Strings.nullToEmpty(server.getDelugeWebPassword())))
             return true;
         if (!getUiHost().equals(server.getHost()))
             return true;
@@ -233,6 +274,8 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
     private void discardChanges() {
         Server server = getServerArgument();
         if (server == null) return;
+        backendSpinner.setSelection(server.getBackend() == Server.Backend.DELUGE ? 1 : 0);
+        delugePasswordEdit.setText(Strings.nullToEmpty(server.getDelugeWebPassword()));
         if (!getUiName().equals(server.getName())) {
             serverNameEdit.setText(server.getName());
         }
@@ -285,7 +328,9 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
             userNameEdit.setText(server.getUserName());
             passwordEdit.setText(server.getPassword());
             rpcUrlEdit.setText(server.getRpcUrl());
+            delugePasswordEdit.setText(Strings.nullToEmpty(server.getDelugeWebPassword()));
         }
+        updateBackendUI();
     }
 
     private void askForSave() {
@@ -294,8 +339,7 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
                 .setPositiveButton(R.string.save_changes_save, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        saveServer();
-                        getActivity().onBackPressed();
+                        if (saveServer()) getActivity().onBackPressed();
                     }
                 })
                 .setNegativeButton(R.string.save_changes_discard, new DialogInterface.OnClickListener() {
@@ -356,15 +400,38 @@ public class ServerDetailsFragment extends Fragment implements OnBackPressedList
             hostNameEdit.setError(getString(R.string.host_name_error_message));
             return false;
         }
+        if (getUiBackend() == Server.Backend.DELUGE && delugePasswordEdit.getText().length() == 0) {
+            delugePasswordEdit.setError(getString(R.string.deluge_web_password_required));
+            return false;
+        }
 
         return true;
+    }
+
+    private Server.Backend getUiBackend() {
+        return backendSpinner.getSelectedItemPosition() == 1 ? Server.Backend.DELUGE : Server.Backend.TRANSMISSION;
+    }
+
+    private static int defaultPort(Server.Backend backend) {
+        return backend == Server.Backend.DELUGE ? DEFAULT_DELUGE_PORT : DEFAULT_PORT;
+    }
+
+    private static String defaultRpcUrl(Server.Backend backend) {
+        return backend == Server.Backend.DELUGE ? Server.DEFAULT_DELUGE_RPC_URL : Server.DEFAULT_RPC_URL;
+    }
+
+    private void updateBackendUI() {
+        boolean deluge = getUiBackend() == Server.Backend.DELUGE;
+        delugeHint.setVisibility(deluge ? View.VISIBLE : View.GONE);
+        delugePasswordLayout.setVisibility(deluge ? View.VISIBLE : View.GONE);
+        authCheckBox.setText(deluge ? R.string.deluge_proxy_authentication : R.string.authentication);
     }
 
     private void updateAuth(boolean isEnabled) {
         isAuthEnabled = isEnabled;
         authCheckBox.setChecked(isEnabled);
         userNameEdit.setEnabled(isEnabled);
-        passwordEdit.setEnabled(isEnabled);
+        passwordLayout.setEnabled(isEnabled);
     }
 
     private static class ClearErrorTextWatcher implements TextWatcher {

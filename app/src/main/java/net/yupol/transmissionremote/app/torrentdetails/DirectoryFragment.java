@@ -35,7 +35,7 @@ public class DirectoryFragment extends Fragment implements DirectoryAdapter.OnIt
     private static final String ARG_TORRENT_ID = "arg_torrent_id";
     private static final String ARG_FILE_STATS = "arg_file_stats";
 
-    private int torrentId;
+    private String torrentId;
     private Dir dir;
     private File[] files;
     private FileStat[] fileStats;
@@ -48,7 +48,7 @@ public class DirectoryFragment extends Fragment implements DirectoryAdapter.OnIt
         super.onCreate(savedInstanceState);
         Bundle args = getArguments();
         if (args == null) throw new IllegalArgumentException("No args found");
-        torrentId = args.getInt(ARG_TORRENT_ID, -1);
+        torrentId = args.getString(ARG_TORRENT_ID);
 
         if (!(getParentFragment() instanceof FilesPageFragment)) {
             throw new IllegalStateException("DirectoryFragment must be used only in FilesPageFragment. Actual parent: " + getParentFragment());
@@ -68,7 +68,7 @@ public class DirectoryFragment extends Fragment implements DirectoryAdapter.OnIt
             fileStats = ParcelableUtils.toArrayOfType(FileStat.class, savedInstanceState.getParcelableArray(ARG_FILE_STATS));
         }
 
-        if (torrentId < 0 || dir == null || files == null || fileStats == null) {
+        if (torrentId == null || torrentId.isEmpty() || dir == null || files == null || fileStats == null) {
             throw new IllegalArgumentException("Torrent ID, directory, files and file stats must be passed as arguments");
         }
 
@@ -182,10 +182,10 @@ public class DirectoryFragment extends Fragment implements DirectoryAdapter.OnIt
     /**
      * Dir, Files and FileStat argument will be queried from parent fragment
      */
-    public static DirectoryFragment newInstance(int torrentId) {
+    public static DirectoryFragment newInstance(String torrentId) {
         DirectoryFragment fragment = new DirectoryFragment();
         Bundle args = new Bundle();
-        args.putInt(ARG_TORRENT_ID, torrentId);
+        args.putString(ARG_TORRENT_ID, torrentId);
         fragment.setArguments(args);
         return fragment;
     }

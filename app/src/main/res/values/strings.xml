@@ -2,6 +2,16 @@
 <resources>
 
     <string name="app_name">Transmission Remote</string>
+    <string name="server_backend">Torrent client</string>
+    <string name="server_backend_transmission">Transmission</string>
+    <string name="server_backend_deluge">Deluge</string>
+    <string name="deluge_web_password">Deluge Web password</string>
+    <string name="deluge_web_password_required">Enter the Deluge Web password</string>
+    <string name="deluge_proxy_authentication">Reverse proxy authentication</string>
+    <string name="deluge_connection_hint">Deluge Web must already be connected to the desired daemon.</string>
+    <string name="deluge_request_failed">Deluge request failed</string>
+    <string name="torrent_request_failed">Torrent request failed</string>
+    <string name="deluge_move_requested">Move requested; check torrent status for progress.</string>
     <string name="search_hing">Search torrent</string>
 
     <!-- Actions -->

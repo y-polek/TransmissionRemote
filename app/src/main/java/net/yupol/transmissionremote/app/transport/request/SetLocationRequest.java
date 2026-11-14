@@ -19,6 +19,12 @@ public class SetLocationRequest extends TorrentActionRequest {
         this.moveData = moveData;
     }
 
+    public SetLocationRequest(String location, boolean moveData, String[] torrentIds) {
+        super("torrent-set-location", torrentIds);
+        this.location = location;
+        this.moveData = moveData;
+    }
+
     @Override
     protected JSONObject getArguments() {
         JSONObject args = super.getArguments();

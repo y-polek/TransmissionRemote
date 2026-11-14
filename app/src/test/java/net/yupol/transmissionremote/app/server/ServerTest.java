@@ -3,6 +3,9 @@ package net.yupol.transmissionremote.app.server;
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.fail;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import org.junit.Test;
 
 public class ServerTest {
@@ -30,6 +33,41 @@ public class ServerTest {
 
         server.setLastSessionId("a;ldskfja;lsdfkj");
         assertThat(Server.fromJson(server.toJson())).isEqualTo(server);
+    }
+
+    @Test
+    public void oldProfilesDefaultToTransmission() {
+        Server server = new Server("name", "localhost", 9091);
+        JsonObject oldProfile = JsonParser.parseString(server.toJson()).getAsJsonObject();
+        oldProfile.remove("backend");
+
+        Server restored = Server.fromJson(oldProfile.toString());
+        assertThat(restored.getBackend()).isEqualTo(Server.Backend.TRANSMISSION);
+        assertThat(restored).isEqualTo(server);
+        assertThat(restored.hashCode()).isEqualTo(server.hashCode());
+    }
+
+    @Test
+    public void backendSurvivesJsonAndAffectsEquality() {
+        Server server = new Server("name", "localhost", 8112);
+        Server restored = Server.fromJson(server.toJson());
+        restored.setBackend(Server.Backend.DELUGE);
+
+        assertThat(restored).isNotEqualTo(server);
+        assertThat(Server.fromJson(restored.toJson()).getBackend()).isEqualTo(Server.Backend.DELUGE);
+        assertThat(Server.fromJson(restored.toJson())).isEqualTo(restored);
+    }
+
+    @Test
+    public void delugeWebAndProxyPasswordsAreSeparate() {
+        Server server = new Server("name", "localhost", 8112, "proxy", "proxy-password");
+        server.setBackend(Server.Backend.DELUGE);
+        server.setDelugeWebPassword("web-password");
+        Server restored = Server.fromJson(server.toJson());
+        assertThat(restored.getPassword()).isEqualTo("proxy-password");
+        assertThat(restored.getDelugeWebPassword()).isEqualTo("web-password");
+        assertThat(restored.toString()).doesNotContain("web-password");
+        assertThat(restored.toString()).doesNotContain("proxy-password");
     }
 
     @Test

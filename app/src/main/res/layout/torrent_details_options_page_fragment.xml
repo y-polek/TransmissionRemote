@@ -13,7 +13,7 @@
                 android:layout_height="wrap_content"
                 android:padding="20dp">
 
-                <LinearLayout
+                <LinearLayout android:id="@+id/transfer_priority_row"
                     android:orientation="horizontal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -90,7 +90,7 @@
                                 android:textSize="@dimen/tr_abc_text_size_body_1_material"/>
                         </RelativeLayout>
                     </TableRow>
-                    <TableRow>
+                    <TableRow android:id="@+id/idle_heading_row">
                         <TextView
                             android:layout_marginTop="@dimen/default_layout_margin"
                             android:layout_marginBottom="@dimen/default_text_margin"
@@ -99,7 +99,7 @@
                             android:textStyle="bold"
                             android:text="@string/inactivity_limit"/>
                     </TableRow>
-                    <TableRow
+                    <TableRow android:id="@+id/idle_mode_row"
                         android:layout_marginLeft="@dimen/default_text_margin">
                         <TextView android:id="@+id/idle_mode_text"
                             android:textSize="@dimen/tr_abc_text_size_body_1_material"
@@ -107,7 +107,7 @@
                         <Spinner android:id="@+id/idle_limit_spinner"
                             android:layout_marginRight="@dimen/default_text_margin_small"/>
                     </TableRow>
-                    <TableRow
+                    <TableRow android:id="@+id/idle_value_row"
                         android:layout_marginLeft="@dimen/default_text_margin">
                         <TextView android:id="@+id/idle_value_text"
                             android:layout_gravity="center_vertical"

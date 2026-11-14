@@ -20,13 +20,13 @@ public class TorrentInfoUpdater implements RequestListener<TorrentInfo> {
     private static final String TIMER_NAME = TorrentInfoUpdater.class.getSimpleName();
 
     private final TransportManager transportManager;
-    private final int torrentId;
+    private final String torrentId;
     private final long timeoutMillis;
     private TorrentInfoGetRequest request;
     private Timer timer;
     private OnTorrentInfoUpdatedListener listener;
 
-    public TorrentInfoUpdater(TransportManager transportManager, int torrentId, long timeoutMillis) {
+    public TorrentInfoUpdater(TransportManager transportManager, String torrentId, long timeoutMillis) {
         this.transportManager = transportManager;
         this.torrentId = torrentId;
         this.timeoutMillis = timeoutMillis;
@@ -61,6 +61,7 @@ public class TorrentInfoUpdater implements RequestListener<TorrentInfo> {
     @Override
     public void onRequestFailure(SpiceException spiceException) {
         Log.d(TAG, "TorrentInfo request failed", spiceException);
+        if (listener != null) listener.onTorrentInfoUpdateFailed();
         if (timer != null) scheduleNexUpdate();
     }
 
@@ -83,5 +84,6 @@ public class TorrentInfoUpdater implements RequestListener<TorrentInfo> {
 
     public interface OnTorrentInfoUpdatedListener {
         void onTorrentInfoUpdated(TorrentInfo torrentInfo);
+        void onTorrentInfoUpdateFailed();
     }
 }

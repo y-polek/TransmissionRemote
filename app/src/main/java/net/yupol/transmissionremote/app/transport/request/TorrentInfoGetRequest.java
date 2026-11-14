@@ -55,9 +55,13 @@ public class TorrentInfoGetRequest extends Request<TorrentInfo> {
             TorrentMetadata.MAGNET_LINK
     );
 
-    private final int id;
+    private final String id;
 
     public TorrentInfoGetRequest(int id) {
+        this(Integer.toString(id));
+    }
+
+    public TorrentInfoGetRequest(String id) {
         super(TorrentInfo.class);
         this.id = id;
     }
@@ -71,7 +75,7 @@ public class TorrentInfoGetRequest extends Request<TorrentInfo> {
     protected JSONObject getArguments() {
         try {
             return new JSONObject()
-                    .put("ids", new JSONArray().put(id))
+                    .put("ids", TorrentIds.encode(new String[] { id }, getServer()))
                     .put("fields", new JSONArray(FIELD_KEYS));
         } catch (JSONException e) {
             Log.e(TAG, "Error while creating json object", e);

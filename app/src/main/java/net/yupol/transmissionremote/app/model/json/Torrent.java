@@ -11,6 +11,7 @@ import net.yupol.transmissionremote.app.model.ID;
 
 public class Torrent implements ID, Parcelable {
     @Key private int id;
+    private String backendId;
     @Key private String name;
     @Key private long addedDate;
     @Key private long totalSize;
@@ -61,10 +62,20 @@ public class Torrent implements ID, Parcelable {
         queuePosition = in.readInt();
         doneDate = in.readLong();
         activityDate = in.readLong();
+        backendId = in.readString();
     }
 
     public int getId() {
+        if (backendId != null) {
+            throw new IllegalStateException("Torrent has a non-numeric backend ID");
+        }
         return id;
+    }
+
+    @NonNull
+    @Override
+    public String getStableId() {
+        return backendId != null ? backendId : Integer.toString(id);
     }
 
     public String getName() {
@@ -125,7 +136,8 @@ public class Torrent implements ID, Parcelable {
     }
 
     public boolean isActive() {
-        return peersGettingFromUs > 0
+        return (backendId != null && (downloadRate > 0 || uploadRate > 0))
+                || peersGettingFromUs > 0
                 || peersSendingToUs > 0
                 || webseedsSendingToUs > 0
                 || isChecking()
@@ -210,6 +222,7 @@ public class Torrent implements ID, Parcelable {
         out.writeInt(queuePosition);
         out.writeLong(doneDate);
         out.writeLong(activityDate);
+        out.writeString(backendId);
     }
 
     public static final Creator<Torrent> CREATOR = new Creator<>() {
@@ -308,6 +321,69 @@ public class Torrent implements ID, Parcelable {
 
         public Builder doneDate(long date) {
             torrent.doneDate = date;
+            return this;
+        }
+
+        public Builder backendId(@NonNull String id) {
+            if (id.isEmpty()) throw new IllegalArgumentException("Torrent ID must not be empty");
+            torrent.backendId = id;
+            return this;
+        }
+
+        public Builder name(@NonNull String name) {
+            torrent.name = name;
+            return this;
+        }
+
+        public Builder status(@NonNull Status status) {
+            torrent.status = status.value;
+            return this;
+        }
+
+        public Builder sizes(long total, long wanted, long remaining) {
+            torrent.totalSize = total;
+            torrent.sizeWhenDone = wanted;
+            torrent.leftUntilDone = remaining;
+            return this;
+        }
+
+        public Builder progress(double progress, double recheckProgress) {
+            torrent.percentDone = progress;
+            torrent.recheckProgress = recheckProgress;
+            return this;
+        }
+
+        public Builder rates(int download, int upload) {
+            torrent.downloadRate = download;
+            torrent.uploadRate = upload;
+            return this;
+        }
+
+        public Builder transfer(long uploaded, double ratio, long eta) {
+            torrent.uploadedSize = uploaded;
+            torrent.uploadRatio = ratio;
+            torrent.eta = eta;
+            return this;
+        }
+
+        public Builder addedDate(long date) {
+            torrent.addedDate = date;
+            return this;
+        }
+
+        public Builder queuePosition(int position) {
+            torrent.queuePosition = position;
+            return this;
+        }
+
+        public Builder finished(boolean finished) {
+            torrent.isFinished = finished;
+            return this;
+        }
+
+        public Builder localError(String message) {
+            torrent.errorId = 3;
+            torrent.errorString = message;
             return this;
         }
 

@@ -23,6 +23,7 @@ public class TorrentInfo implements Parcelable {
         items = new Item[] { i };
 
         i.id = in.readInt();
+        i.limited = in.readInt() != 0;
         i.files = in.createTypedArray(File.CREATOR);
         i.fileStats = in.createTypedArray(FileStat.CREATOR);
         i.transferPriorityValue = in.readInt();
@@ -70,6 +71,10 @@ public class TorrentInfo implements Parcelable {
 
     public int getId() {
         return items[0].id;
+    }
+
+    public boolean isLimited() {
+        return items[0].limited;
     }
 
     public File[] getFiles() {
@@ -230,6 +235,7 @@ public class TorrentInfo implements Parcelable {
     public void writeToParcel(Parcel out, int flags) {
         Item i = items[0];
         out.writeInt(i.id);
+        out.writeInt(i.limited ? 1 : 0);
         out.writeTypedArray(i.files, flags);
         out.writeTypedArray(i.fileStats, flags);
         out.writeInt(i.transferPriorityValue);
@@ -280,6 +286,7 @@ public class TorrentInfo implements Parcelable {
 
     public static class Item {
         @Key private int id;
+        @Key private boolean limited;
         @Key private File[] files;
         @Key private FileStat[] fileStats;
         @Key("bandwidthPriority")

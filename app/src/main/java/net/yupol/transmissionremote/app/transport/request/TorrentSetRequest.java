@@ -37,10 +37,23 @@ public class TorrentSetRequest extends Request<Void> implements Parcelable {
 
     @Override
     protected JSONObject getArguments() {
-        return arguments;
+        try {
+            JSONObject result = new JSONObject(arguments.toString());
+            JSONArray ids = result.getJSONArray("ids");
+            String[] values = new String[ids.length()];
+            for (int i = 0; i < ids.length(); i++) values[i] = ids.getString(i);
+            result.put("ids", TorrentIds.encode(values, getServer()));
+            return result;
+        } catch (JSONException e) {
+            throw new IllegalStateException("Invalid torrent-set arguments", e);
+        }
     }
 
     public static Builder builder(int torrentId) {
+        return builder(Integer.toString(torrentId));
+    }
+
+    public static Builder builder(String torrentId) {
         return new Builder(torrentId);
     }
 
@@ -74,7 +87,7 @@ public class TorrentSetRequest extends Request<Void> implements Parcelable {
 
     public static class Builder implements RequestBuilder<TorrentSetRequest> {
 
-        private int torrentId;
+        private final String torrentId;
         private int[] filesWantedIndices;
         private int[] filesUnwantedIndices;
         private TransferPriority transferPriority;
@@ -93,11 +106,11 @@ public class TorrentSetRequest extends Request<Void> implements Parcelable {
 
         private boolean changed = false;
 
-        private Builder(int torrentId) {
+        private Builder(String torrentId) {
             this.torrentId = torrentId;
         }
 
-        public int getTorrentId() {
+        public String getTorrentId() {
             return torrentId;
         }
 

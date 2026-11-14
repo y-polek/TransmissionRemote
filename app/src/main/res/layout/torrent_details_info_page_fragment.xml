@@ -158,7 +158,8 @@
                         android:text="@{InfoPageBindingUtils.haveSize(torrentInfo)}" />
                 </TableRow>
                 <TableRow
-                    android:layout_marginTop="@dimen/default_text_margin">
+                    android:layout_marginTop="@dimen/default_text_margin"
+                    android:visibility="@{torrentInfo.limited ? View.GONE : View.VISIBLE}">
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

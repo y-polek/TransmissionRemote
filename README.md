@@ -1,8 +1,26 @@
 # Transmission Remote
 [![Get it on Google Play](http://emanual.github.io/Android-docs/images/brand/en_generic_rgb_wo_45.png)](https://play.google.com/store/apps/details?id=net.yupol.transmissionremote.app)
 
-Transmission Remote is an Android application which allows you to remotely control [Transmission BitTorrent client](https://www.transmissionbt.com).  
-It works through the web interface, so remote access must be enabled in Transmission preferences.
+Transmission Remote is an Android application for remotely controlling
+[Transmission](https://www.transmissionbt.com) and [Deluge](https://deluge-torrent.org/).
+Each server profile connects to one instance; switch profiles to manage different servers.
+
+## Connecting
+
+For Transmission, enable remote access in its preferences and create a Transmission
+server profile using its RPC address and credentials.
+
+For Deluge, enable Deluge Web and connect it to the desired daemon before using the
+app. Create a Deluge profile with the Web server host, port (normally `8112`), JSON-RPC
+path (normally `json`), and Deluge Web password. A reverse proxy can use a custom path,
+HTTPS, and optional HTTP Basic credentials separate from the Deluge Web password.
+Avoid exposing either service directly to the internet without appropriate protection.
+
+Deluge profiles support torrent lists, filters, adding and removing torrents, pause,
+resume, recheck, reannounce, torrent details, file priorities, trackers, per-torrent
+speed and ratio limits, and moving data. Deluge's data moves are asynchronous. Controls
+without an equivalent in Deluge, including Transmission's alternate-speed mode, are
+not available for Deluge profiles.
 
 
 ## License

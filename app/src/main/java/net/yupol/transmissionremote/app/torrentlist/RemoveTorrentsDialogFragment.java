@@ -26,7 +26,7 @@ public class RemoveTorrentsDialogFragment extends DialogFragment {
         builder.setItems(R.array.remove_torrents_entries, new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                int[] torrentsToRemove = getArguments().getIntArray(KEY_TORRENTS_TO_REMOVE);
+                String[] torrentsToRemove = getArguments().getStringArray(KEY_TORRENTS_TO_REMOVE);
                 boolean removeData = which == 1;
                 if (removeData) {
                     askRemoveDataConfirmation(torrentsToRemove);
@@ -38,7 +38,7 @@ public class RemoveTorrentsDialogFragment extends DialogFragment {
         return builder.create();
     }
 
-    private void askRemoveDataConfirmation(final int[] torrentsToRemove) {
+    private void askRemoveDataConfirmation(final String[] torrentsToRemove) {
         new AlertDialog.Builder(getContext())
                 .setMessage(R.string.remove_data_confirmation)
                 .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
@@ -62,14 +62,20 @@ public class RemoveTorrentsDialogFragment extends DialogFragment {
     }
 
     public static RemoveTorrentsDialogFragment newInstance(int... torrentsToRemove) {
+        String[] ids = new String[torrentsToRemove.length];
+        for (int i = 0; i < ids.length; i++) ids[i] = Integer.toString(torrentsToRemove[i]);
+        return newInstance(ids);
+    }
+
+    public static RemoveTorrentsDialogFragment newInstance(String[] torrentsToRemove) {
         Bundle args = new Bundle();
-        args.putIntArray(KEY_TORRENTS_TO_REMOVE, torrentsToRemove);
+        args.putStringArray(KEY_TORRENTS_TO_REMOVE, torrentsToRemove);
         RemoveTorrentsDialogFragment dialog = new RemoveTorrentsDialogFragment();
         dialog.setArguments(args);
         return dialog;
     }
 
     public interface OnRemoveTorrentSelectionListener {
-        void onRemoveTorrentsSelected(int[] torrentsToRemove, boolean removeData);
+        void onRemoveTorrentsSelected(String[] torrentsToRemove, boolean removeData);
     }
 }

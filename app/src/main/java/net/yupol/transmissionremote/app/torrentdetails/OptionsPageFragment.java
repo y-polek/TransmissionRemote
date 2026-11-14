@@ -29,6 +29,7 @@ import net.yupol.transmissionremote.app.model.json.TransferPriority;
 import net.yupol.transmissionremote.app.model.limitmode.IdleLimitMode;
 import net.yupol.transmissionremote.app.model.limitmode.LimitMode;
 import net.yupol.transmissionremote.app.model.limitmode.RatioLimitMode;
+import net.yupol.transmissionremote.app.server.Server;
 import net.yupol.transmissionremote.app.transport.BaseSpiceActivity;
 import net.yupol.transmissionremote.app.transport.TransportManager;
 import net.yupol.transmissionremote.app.transport.request.SessionGetRequest;
@@ -51,6 +52,11 @@ public class OptionsPageFragment extends BasePageFragment implements AdapterView
     private boolean viewCreated;
     private SessionGetRequest sessionGetRequest;
     private TorrentDetailsOptionsPageFragmentBinding binding;
+
+    private boolean isDeluge() {
+        Server server = TransmissionRemote.getInstance().getActiveServer();
+        return server != null && server.getBackend() == Server.Backend.DELUGE;
+    }
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -88,6 +94,7 @@ public class OptionsPageFragment extends BasePageFragment implements AdapterView
 
         setHasOptionsMenu(true);
 
+        if (isDeluge()) return;
         sessionGetRequest = new SessionGetRequest();
         transportManager.doRequest(sessionGetRequest, new RequestListener<>() {
             @Override
@@ -114,12 +121,19 @@ public class OptionsPageFragment extends BasePageFragment implements AdapterView
 
         binding.prioritySpinner.setAdapter(new TransferPrioritySpinnerAdapter());
 
-        binding.ratioLimitSpinner.setAdapter(new RatioLimitModeAdapter());
+        binding.ratioLimitSpinner.setAdapter(new RatioLimitModeAdapter(isDeluge()));
         binding.ratioLimitEdit.setFilters(new InputFilter[] { new InputFilter.LengthFilter(10)} );
 
         binding.idleLimitSpinner.setAdapter(new IdleLimitModeAdapter());
         binding.idleLimitEdit.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(5)} );
         binding.idleLimitEdit.addTextChangedListener(new MinMaxTextWatcher(1, 0xFFFF));
+        if (isDeluge()) {
+            binding.transferPriorityRow.setVisibility(View.GONE);
+            binding.stayWithGlobalBandwidthCheckbox.setVisibility(View.GONE);
+            binding.idleHeadingRow.setVisibility(View.GONE);
+            binding.idleModeRow.setVisibility(View.GONE);
+            binding.idleValueRow.setVisibility(View.GONE);
+        }
 
         if (getTorrentInfo() == null) {
             binding.contentView.setVisibility(View.GONE);
@@ -198,7 +212,7 @@ public class OptionsPageFragment extends BasePageFragment implements AdapterView
         bandwidthLimitFragment.setUploadLimited(torrentInfo.isUploadLimited());
         bandwidthLimitFragment.setUploadLimit(torrentInfo.getUploadLimit());
 
-        binding.ratioLimitSpinner.setSelection(torrentInfo.getSeedRatioMode().ordinal());
+        binding.ratioLimitSpinner.setSelection(torrentInfo.getSeedRatioMode().ordinal() - (isDeluge() ? 1 : 0));
         binding.idleLimitSpinner.setSelection(torrentInfo.getSeedIdleMode().ordinal());
         updateSeedingLimitsUi(syncWithModel);
     }
@@ -237,6 +251,7 @@ public class OptionsPageFragment extends BasePageFragment implements AdapterView
                 break;
         }
 
+        if (isDeluge()) return;
         switch (getIdleLimitMode()) {
             case STOP_WHEN_INACTIVE:
                 if (syncWithModel || binding.idleLimitEdit.getText().length() == 0) {
@@ -325,15 +340,15 @@ public class OptionsPageFragment extends BasePageFragment implements AdapterView
      */
     public TorrentSetRequest.Builder getSaveOptionsRequestBuilder() {
         TorrentInfo torrentInfo = getTorrentInfo();
-        TorrentSetRequest.Builder saveChangesRequestBuilder = TorrentSetRequest.builder(torrentInfo.getId());
+        TorrentSetRequest.Builder saveChangesRequestBuilder = TorrentSetRequest.builder(getTorrent().getStableId());
 
         TransferPriority priority = (TransferPriority) binding.prioritySpinner.getSelectedItem();
-        if (priority != torrentInfo.getTransferPriority()) {
+        if (!isDeluge() && priority != torrentInfo.getTransferPriority()) {
             saveChangesRequestBuilder.transferPriority(priority);
         }
 
         boolean honorsSessionLimits = binding.stayWithGlobalBandwidthCheckbox.isChecked();
-        if (honorsSessionLimits != torrentInfo.isSessionLimitsHonored()) {
+        if (!isDeluge() && honorsSessionLimits != torrentInfo.isSessionLimitsHonored()) {
             saveChangesRequestBuilder.honorsSessionLimits(honorsSessionLimits);
         }
 
@@ -368,12 +383,12 @@ public class OptionsPageFragment extends BasePageFragment implements AdapterView
         }
 
         LimitMode idleLimitMode = getIdleLimitMode();
-        if (idleLimitMode != torrentInfo.getSeedIdleMode()) {
+        if (!isDeluge() && idleLimitMode != torrentInfo.getSeedIdleMode()) {
             saveChangesRequestBuilder.seedIdleMode(idleLimitMode);
         }
 
         int idleLimit = getIdleLimit();
-        if (idleLimit != torrentInfo.getSeedIdleLimit()) {
+        if (!isDeluge() && idleLimit != torrentInfo.getSeedIdleLimit()) {
             saveChangesRequestBuilder.seedIdleLimit(idleLimit);
         }
 
@@ -401,7 +416,7 @@ public class OptionsPageFragment extends BasePageFragment implements AdapterView
     }
 
     private void sendTorrentUpdateRequest() {
-        transportManager.doRequest(new TorrentInfoGetRequest(getTorrent().getId()), new RequestListener<>() {
+        transportManager.doRequest(new TorrentInfoGetRequest(getTorrent().getStableId()), new RequestListener<>() {
             @Override
             public void onRequestFailure(SpiceException spiceException) {
                 Toast.makeText(getActivity(), getString(R.string.options_update_failed), Toast.LENGTH_LONG).show();

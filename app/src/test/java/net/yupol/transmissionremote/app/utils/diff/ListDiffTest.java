@@ -142,6 +142,22 @@ public class ListDiffTest {
         assertThat(diff.getChangedItems()).isEmpty();
     }
 
+    @Test
+    public void testStableStringIdentityDistinguishesSameIntegerIds() {
+        ID first = new ID() {
+            public int getId() { return 0; }
+            public String getStableId() { return "0123456789abcdef0"; }
+        };
+        ID second = new ID() {
+            public int getId() { return 0; }
+            public String getStableId() { return "0123456789abcdef1"; }
+        };
+        assertThat(new ListDiff<>(Collections.singletonList(first), Collections.singletonList(second))
+                .containStructuralChanges()).isTrue();
+        assertThat(new ListDiff<>(Collections.singletonList(first), Collections.singletonList(second),
+                (left, right) -> true).containStructuralChanges()).isTrue();
+    }
+
     private static class Value implements ID {
 
         public int id;

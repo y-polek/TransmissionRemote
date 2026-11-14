@@ -24,6 +24,7 @@ import net.yupol.transmissionremote.app.R;
 import net.yupol.transmissionremote.app.TransmissionRemote;
 import net.yupol.transmissionremote.app.databinding.SetLocationDialogBinding;
 import net.yupol.transmissionremote.app.model.json.FreeSpace;
+import net.yupol.transmissionremote.app.server.Server;
 import net.yupol.transmissionremote.app.transport.BaseSpiceActivity;
 import net.yupol.transmissionremote.app.transport.TransportManager;
 import net.yupol.transmissionremote.app.transport.request.FreeSpaceRequest;
@@ -72,6 +73,11 @@ public class ChooseLocationDialogFragment extends DialogFragment {
     public Dialog onCreateDialog(Bundle savedInstanceState) {
 
         binding = DataBindingUtil.inflate(LayoutInflater.from(getContext()), R.layout.set_location_dialog, null, false);
+        Server server = TransmissionRemote.getInstance().getActiveServer();
+        if (server != null && server.getBackend() == Server.Backend.DELUGE) {
+            binding.moveDataCheckbox.setChecked(true);
+            binding.moveDataCheckbox.setEnabled(false);
+        }
         binding.locationEdit.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
@@ -124,8 +130,15 @@ public class ChooseLocationDialogFragment extends DialogFragment {
                     binding.setLoadingInProgress(false);
                     String failureMessage = ((ResponseFailureException) spiceException.getCause()).getFailureMessage();
                     binding.freeSpaceText.setText(failureMessage);
-                } else if (!(spiceException instanceof RequestCancelledException)) { // Retry if not canceled
-                    getTransportManager().doRequest(runningFreeSpaceRequest, this);
+                } else if (!(spiceException instanceof RequestCancelledException)) {
+                    Server active = TransmissionRemote.getInstance().getActiveServer();
+                    if (active != null && active.getBackend() == Server.Backend.DELUGE) {
+                        runningFreeSpaceRequest = null;
+                        binding.setLoadingInProgress(false);
+                        binding.freeSpaceText.setText(R.string.deluge_request_failed);
+                    } else {
+                        getTransportManager().doRequest(runningFreeSpaceRequest, this);
+                    }
                 }
             }
         });

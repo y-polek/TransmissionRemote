@@ -13,7 +13,11 @@ public class RenameRequest extends TorrentActionRequest {
     private String name;
 
     public RenameRequest(int torrentId, String path, String name) {
-        super("torrent-rename-path", torrentId);
+        this(Integer.toString(torrentId), path, name);
+    }
+
+    public RenameRequest(String torrentId, String path, String name) {
+        super("torrent-rename-path", new String[] { torrentId });
         this.path = path;
         this.name = name;
     }

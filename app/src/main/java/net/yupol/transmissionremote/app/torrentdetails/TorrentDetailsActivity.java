@@ -124,6 +124,7 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
             if (setLocationMenuItem != null) {
                 setLocationMenuItem.setEnabled(true);
             }
+
             if (shareMagnetMenuItem != null) {
                 shareMagnetMenuItem.setEnabled(true);
             }
@@ -131,6 +132,12 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
             Log.e(TAG, "Empty TorrentInfo");
             showErrorAndExit();
         }
+    }
+
+    @Override
+    public void onTorrentInfoUpdateFailed() {
+        if (torrentInfo == null) showErrorAndExit();
+        else Toast.makeText(this, R.string.error_retrieve_torrent_details, Toast.LENGTH_SHORT).show();
     }
 
     private void showErrorAndExit() {
@@ -181,7 +188,7 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
     }
 
     public void addSaveChangesRequest(TorrentSetRequest.Builder requestBuilder) {
-        saveChangesRequests.put(requestBuilder.getTorrentId(), requestBuilder.build());
+        saveChangesRequests.put(0, requestBuilder.build());
     }
 
     private void setupPager() {
@@ -192,7 +199,7 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
             torrentInfoUpdater.stop();
             restartUpdater = true;
         }
-        torrentInfoUpdater = new TorrentInfoUpdater(getTransportManager(), torrent.getId(),
+        torrentInfoUpdater = new TorrentInfoUpdater(getTransportManager(), torrent.getStableId(),
                 1000L * TransmissionRemote.getInstance().getUpdateInterval());
         if (restartUpdater) torrentInfoUpdater.start(this);
 
@@ -253,6 +260,10 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.torrent_details_actions_menu, menu);
+        if (TransmissionRemote.getInstance().getActiveServer() != null &&
+                TransmissionRemote.getInstance().getActiveServer().getBackend() == net.yupol.transmissionremote.app.server.Server.Backend.DELUGE) {
+            menu.findItem(R.id.action_start_now).setVisible(false);
+        }
 
         setLocationMenuItem = menu.findItem(R.id.action_set_location);
         setLocationMenuItem.setEnabled(torrentInfo != null);
@@ -267,20 +278,20 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
     public boolean onOptionsItemSelected(MenuItem item) {
         switch (item.getItemId()) {
             case R.id.action_remove_torrents:
-                RemoveTorrentsDialogFragment.newInstance(torrent.getId())
+                RemoveTorrentsDialogFragment.newInstance(new String[] { torrent.getStableId() })
                         .show(getSupportFragmentManager(), RemoveTorrentsDialogFragment.TAG_REMOVE_TORRENTS_DIALOG);
                 return true;
             case R.id.action_pause:
-                getTransportManager().doRequest(new StopTorrentRequest(torrent.getId()), null);
+                getTransportManager().doRequest(new StopTorrentRequest(new String[] { torrent.getStableId() }), null);
                 return true;
             case R.id.action_start:
-                getTransportManager().doRequest(new StartTorrentRequest(torrent.getId()), null);
+                getTransportManager().doRequest(new StartTorrentRequest(new String[] { torrent.getStableId() }, false), null);
                 return true;
             case R.id.action_start_now:
-                getTransportManager().doRequest(new StartTorrentRequest(new int[] { torrent.getId() }, true), null);
+                getTransportManager().doRequest(new StartTorrentRequest(new String[] { torrent.getStableId() }, true), null);
                 return true;
             case R.id.action_rename:
-                RenameDialogFragment dialogFragment = RenameDialogFragment.newInstance(torrent.getId(), torrent.getName(), torrent.getName());
+                RenameDialogFragment dialogFragment = RenameDialogFragment.newInstance(torrent.getStableId(), torrent.getName(), torrent.getName());
                 dialogFragment.show(getSupportFragmentManager(), RENAME_TORRENT_FRAGMENT_TAG);
                 return true;
             case R.id.action_set_location:
@@ -291,10 +302,10 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
                 dialog.show(getSupportFragmentManager(), TAG_CHOOSE_LOCATION_DIALOG);
                 return true;
             case R.id.action_verify:
-                getTransportManager().doRequest(new VerifyTorrentRequest(torrent.getId()), null);
+                getTransportManager().doRequest(new VerifyTorrentRequest(new String[] { torrent.getStableId() }), null);
                 return true;
             case R.id.action_reannounce:
-                getTransportManager().doRequest(new ReannounceTorrentRequest(torrent.getId()), null);
+                getTransportManager().doRequest(new ReannounceTorrentRequest(new String[] { torrent.getStableId() }), null);
                 return true;
             case R.id.action_share_magnet:
                 shareMagnetLink();
@@ -318,7 +329,7 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
     }
 
     @Override
-    public void onRemoveTorrentsSelected(int[] torrentsToRemove, boolean removeData) {
+    public void onRemoveTorrentsSelected(String[] torrentsToRemove, boolean removeData) {
         getTransportManager().doRequest(new TorrentRemoveRequest(torrentsToRemove, removeData), new RequestListener<Void>() {
             @Override
             public void onRequestFailure(SpiceException spiceException) {
@@ -335,21 +346,25 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
 
     @Override
     public void onLocationSelected(String path, boolean moveData) {
-        getTransportManager().doRequest(new SetLocationRequest(path, moveData, torrent.getId()), new RequestListener<Void>() {
+        getTransportManager().doRequest(new SetLocationRequest(path, moveData, new String[] { torrent.getStableId() }), new RequestListener<Void>() {
             @Override
             public void onRequestSuccess(Void aVoid) {
+                if (TransmissionRemote.getInstance().getActiveServer().getBackend() == net.yupol.transmissionremote.app.server.Server.Backend.DELUGE) {
+                    Toast.makeText(TorrentDetailsActivity.this, R.string.deluge_move_requested, Toast.LENGTH_LONG).show();
+                }
                 torrentInfoUpdater.updateNow(TorrentDetailsActivity.this);
             }
 
             @Override
             public void onRequestFailure(SpiceException spiceException) {
                 Log.e(TAG, "Failed to set location", spiceException);
+                Toast.makeText(TorrentDetailsActivity.this, R.string.torrent_request_failed, Toast.LENGTH_LONG).show();
             }
         });
     }
 
     @Override
-    public void onNameSelected(final int torrentId, String path, String name) {
+    public void onNameSelected(final String torrentId, String path, String name) {
         getTransportManager().doRequest(new RenameRequest(torrentId, path, name), new RequestListener<Void>() {
             @Override
             public void onRequestSuccess(Void aVoid) {
@@ -359,10 +374,11 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
             @Override
             public void onRequestFailure(SpiceException spiceException) {
                 Log.e(TAG, "Failed to rename torrent", spiceException);
+                Toast.makeText(TorrentDetailsActivity.this, R.string.torrent_request_failed, Toast.LENGTH_LONG).show();
             }
 
             private void updateTorrentAndTorrentInfo() {
-                getTransportManager().doRequest(new TorrentGetRequest(torrentId), new RequestListener<Torrents>() {
+                getTransportManager().doRequest(new TorrentGetRequest(new String[] { torrentId }), new RequestListener<Torrents>() {
                     @Override
                     public void onRequestSuccess(Torrents torrents) {
                         if (torrents.size() != 1) {
@@ -381,7 +397,7 @@ public class TorrentDetailsActivity extends BaseSpiceActivity implements SaveCha
             }
 
             private void updateTorrentInfo(final Torrent torrent) {
-                getTransportManager().doRequest(new TorrentInfoGetRequest(torrent.getId()), new RequestListener<TorrentInfo>() {
+                getTransportManager().doRequest(new TorrentInfoGetRequest(torrent.getStableId()), new RequestListener<TorrentInfo>() {
                     @Override
                     public void onRequestSuccess(TorrentInfo torrentInfo) {
                         onTorrentInfoUpdated(torrentInfo);

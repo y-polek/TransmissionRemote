@@ -10,6 +10,10 @@ public class StopTorrentRequest extends TorrentActionRequest {
         super("torrent-stop", torrentIds);
     }
 
+    public StopTorrentRequest(String[] torrentIds) {
+        super("torrent-stop", torrentIds);
+    }
+
     public StopTorrentRequest(Collection<Torrent> torrents) {
         this(toIds(torrents));
     }

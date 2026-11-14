@@ -9,10 +9,14 @@ import org.json.JSONObject;
 public class TorrentRemoveRequest extends Request<Void> {
 
     private static final String TAG = TorrentRemoveRequest.class.getSimpleName();
-    private int[] ids;
+    private String[] ids;
     private boolean deleteLocalData;
 
     public TorrentRemoveRequest(int[] ids, boolean deleteLocalData) {
+        this(TorrentIds.fromInts(ids), deleteLocalData);
+    }
+
+    public TorrentRemoveRequest(String[] ids, boolean deleteLocalData) {
         super(Void.class);
         this.ids = ids;
         this.deleteLocalData = deleteLocalData;
@@ -27,10 +31,7 @@ public class TorrentRemoveRequest extends Request<Void> {
     protected JSONObject getArguments() {
         JSONObject args = new JSONObject();
 
-        JSONArray idArray = new JSONArray();
-        for (int id : ids) {
-            idArray.put(id);
-        }
+        JSONArray idArray = TorrentIds.encode(ids, getServer());
         try {
             args.put("ids", idArray);
             args.put("delete-local-data", deleteLocalData);

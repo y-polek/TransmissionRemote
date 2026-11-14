@@ -138,7 +138,12 @@ public class HeaderView extends RelativeLayout implements View.OnClickListener {
         if (resourceId > 0) {
             result = getResources().getDimensionPixelSize(resourceId);
         }
+
         return result;
+    }
+
+    public void setServerSettingsAvailable(boolean available) {
+        findViewById(R.id.settings_button).setVisibility(available ? View.VISIBLE : View.GONE);
     }
 
     public void setServers(List<Server> servers, int currentServerPosition) {

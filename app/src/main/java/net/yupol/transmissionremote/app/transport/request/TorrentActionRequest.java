@@ -15,9 +15,13 @@ public abstract class TorrentActionRequest extends Request<Void> {
     private static final String TAG = TorrentActionRequest.class.getSimpleName();
 
     private String method;
-    private int[] torrentIds;
+    private String[] torrentIds;
 
     public TorrentActionRequest(String method, int... torrentIds) {
+        this(method, TorrentIds.fromInts(torrentIds));
+    }
+
+    public TorrentActionRequest(String method, String[] torrentIds) {
         super(Void.class);
         this.method = method;
         this.torrentIds = torrentIds;
@@ -32,10 +36,7 @@ public abstract class TorrentActionRequest extends Request<Void> {
     protected JSONObject getArguments() {
         JSONObject args = new JSONObject();
 
-        JSONArray ids = new JSONArray();
-        for (int id : torrentIds) {
-            ids.put(id);
-        }
+        JSONArray ids = TorrentIds.encode(torrentIds, getServer());
 
         try {
             args.put("ids", ids);
@@ -45,11 +46,11 @@ public abstract class TorrentActionRequest extends Request<Void> {
         return args;
     }
 
-    public static int[] toIds(Collection<Torrent> torrents) {
-        int[] ids = new int[torrents.size()];
+    public static String[] toIds(Collection<Torrent> torrents) {
+        String[] ids = new String[torrents.size()];
         int i = 0;
         for (Torrent torrent : torrents) {
-            ids[i++] = torrent.getId();
+            ids[i++] = torrent.getStableId();
         }
         return ids;
     }

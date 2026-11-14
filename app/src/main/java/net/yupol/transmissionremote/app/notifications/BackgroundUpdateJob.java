@@ -16,6 +16,7 @@ import net.yupol.transmissionremote.app.TransmissionRemote;
 import net.yupol.transmissionremote.app.model.json.Torrents;
 import net.yupol.transmissionremote.app.server.Server;
 import net.yupol.transmissionremote.app.transport.RequestExecutor;
+import net.yupol.transmissionremote.app.transport.deluge.DelugeTransportManager;
 import net.yupol.transmissionremote.app.transport.request.TorrentGetRequest;
 
 import java.util.List;
@@ -39,7 +40,7 @@ public class BackgroundUpdateJob extends Job {
         final FinishedTorrentsNotificationManager finishedTorrentsNotificationManager = new FinishedTorrentsNotificationManager(context);
 
         for (final Server server : servers) {
-            requestExecutor.executeRequest(new TorrentGetRequest(), server, new RequestListener<Torrents>() {
+            RequestListener<Torrents> listener = new RequestListener<Torrents>() {
                 @Override
                 public void onRequestSuccess(Torrents torrents) {
                     finishedTorrentsNotificationManager.checkForFinishedTorrents(server, torrents);
@@ -51,7 +52,12 @@ public class BackgroundUpdateJob extends Job {
                     Log.e(TAG, "Failed to retrieve torrent list from " + server.getName() + "(" + server.getHost() + ")");
                     countDownLatch.countDown();
                 }
-            });
+            };
+            if (server.getBackend() == Server.Backend.DELUGE) {
+                new DelugeTransportManager(server).doRequest(new TorrentGetRequest(), listener);
+            } else {
+                requestExecutor.executeRequest(new TorrentGetRequest(), server, listener);
+            }
         }
 
         try {

@@ -43,6 +43,7 @@ public class TorrentGetRequest extends Request<Torrents> {
     );
 
     private final JSONObject args;
+    private String[] ids;
 
     public TorrentGetRequest() {
         super(Torrents.class);
@@ -55,18 +56,12 @@ public class TorrentGetRequest extends Request<Torrents> {
     }
 
     public TorrentGetRequest(int... ids) {
-        this();
+        this(TorrentIds.fromInts(ids));
+    }
 
-        JSONArray idsArray = new JSONArray();
-        for (int id : ids) {
-            idsArray.put(id);
-        }
-        try {
-            args.put("ids", idsArray);
-        } catch (JSONException e) {
-            Log.e(TAG, "Error while creating json object", e);
-            throw new RuntimeException(e);
-        }
+    public TorrentGetRequest(String[] ids) {
+        this();
+        this.ids = ids;
     }
 
     @Override
@@ -76,6 +71,13 @@ public class TorrentGetRequest extends Request<Torrents> {
 
     @Override
     protected JSONObject getArguments() {
+        if (ids != null) {
+            try {
+                args.put("ids", TorrentIds.encode(ids, getServer()));
+            } catch (JSONException e) {
+                throw new IllegalStateException(e);
+            }
+        }
         return args;
     }
 }
