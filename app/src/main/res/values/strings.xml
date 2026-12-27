@@ -4,7 +4,13 @@
     <string name="app_name">Transmission Remote</string>
     <string name="server_backend">Torrent client</string>
     <string name="server_backend_transmission">Transmission</string>
-    <string name="server_backend_deluge">Deluge</string>
+    <string name="server_backend_deluge">Deluge Web</string>
+    <string name="server_backend_deluge_direct">Deluge daemon (2.x)</string>
+    <string name="deluge_direct_hint">Connect directly to a Deluge 2.x daemon using its username and password. TLS is required.</string>
+    <string name="deluge_direct_username_required">Enter the daemon username</string>
+    <string name="deluge_direct_password_required">Enter the daemon password</string>
+    <string name="deluge_direct_port_required">Enter a port between 1 and 65535</string>
+    <string name="deluge_direct_insecure_tls">Trust any certificate (disables server identity verification)</string>
     <string name="deluge_web_password">Deluge Web password</string>
     <string name="deluge_web_password_required">Enter the Deluge Web password</string>
     <string name="deluge_proxy_authentication">Reverse proxy authentication</string>

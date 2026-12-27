@@ -39,6 +39,7 @@ public class Server implements Parcelable {
     @Nullable private String userName;
     @Nullable private String password;
     @Nullable private String delugeWebPassword;
+    private boolean delugeDirect;
     @Nonnull private String rpcUrl = DEFAULT_RPC_URL;
     private String lastSessionId;
     private String redirectLocation;
@@ -134,6 +135,14 @@ public class Server implements Parcelable {
 
     public void setDelugeWebPassword(@Nullable String password) {
         delugeWebPassword = password;
+    }
+
+    public boolean isDelugeDirect() {
+        return delugeDirect;
+    }
+
+    public void setDelugeDirect(boolean direct) {
+        delugeDirect = direct;
     }
 
     @NonNull
@@ -235,6 +244,7 @@ public class Server implements Parcelable {
         if (useHttps != server.useHttps) return false;
         if (trustSelfSignedSslCert != server.trustSelfSignedSslCert) return false;
         if (getBackend() != server.getBackend()) return false;
+        if (delugeDirect != server.delugeDirect) return false;
         if (!id.equals(server.id)) return false;
         if (!name.equals(server.name)) return false;
         if (!host.equals(server.host)) return false;
@@ -256,6 +266,7 @@ public class Server implements Parcelable {
         result = 31 * result + (useHttps ? 1 : 0);
         result = 31 * result + (trustSelfSignedSslCert ? 1 : 0);
         result = 31 * result + getBackend().hashCode();
+        result = 31 * result + (delugeDirect ? 1 : 0);
         return result;
     }
 
@@ -298,6 +309,7 @@ public class Server implements Parcelable {
         dest.writeLong(lastUpdateDate);
         dest.writeString(getBackend().name());
         dest.writeString(delugeWebPassword);
+        dest.writeByte((byte) (delugeDirect ? 1 : 0));
     }
 
     public static final Creator<Server> CREATOR = new Creator<Server>() {
@@ -328,6 +340,7 @@ public class Server implements Parcelable {
             String backend = parcel.readString();
             server.setBackend(backend == null ? Backend.TRANSMISSION : Backend.valueOf(backend));
             server.delugeWebPassword = parcel.readString();
+            server.delugeDirect = parcel.readByte() != 0;
             return server;
         }
 

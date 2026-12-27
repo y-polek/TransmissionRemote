@@ -10,10 +10,17 @@ Each server profile connects to one instance; switch profiles to manage differen
 For Transmission, enable remote access in its preferences and create a Transmission
 server profile using its RPC address and credentials.
 
-For Deluge, enable Deluge Web and connect it to the desired daemon before using the
-app. Create a Deluge profile with the Web server host, port (normally `8112`), JSON-RPC
+For Deluge Web, enable Deluge Web and connect it to the desired daemon before using the
+app. Create a Deluge Web profile with the Web server host, port (normally `8112`), JSON-RPC
 path (normally `json`), and Deluge Web password. A reverse proxy can use a custom path,
 HTTPS, and optional HTTP Basic credentials separate from the Deluge Web password.
+
+Alternatively, choose **Deluge daemon (2.x)** to connect directly to a Deluge 2.x
+daemon using its host, daemon port (normally `58846`), and daemon username and
+password. Enable remote connections in Deluge and configure a daemon account.
+The daemon connection always uses TLS and verifies its certificate and host by
+default. The optional trust-any-certificate setting disables both checks and can
+expose credentials to an impersonator; use it only on a trusted network.
 Avoid exposing either service directly to the internet without appropriate protection.
 
 Deluge profiles support torrent lists, filters, adding and removing torrents, pause,
